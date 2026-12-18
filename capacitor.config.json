@@ -1,0 +1,19 @@
+{
+  "appId": "com.aistudio.mymoney.kqzmpw",
+  "appName": "My Money",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#0f161d",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_icon_config_sample",
+      "iconColor": "#1d5fa8"
+    },
+    "StatusBar": {
+      "overlaysWebView": true
+    }
+  }
+}

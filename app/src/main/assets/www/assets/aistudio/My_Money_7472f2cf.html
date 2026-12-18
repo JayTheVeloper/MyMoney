@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My Money</title>
+<meta name="claude:search" content="A simple personal finance tracker. Add investments and see gain or loss and allocation charts, project savings growth at different interest rates, and track savings goals with progress bars. Data stays in the browser. Similar to a portfolio tracker or compound interest calculator.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#eef1f5;--card:#fff;--ink:#14202b;--mute:#667585;--line:#dde3ea;--accent:#1d5fa8;--on:#fff;--good:#17795a;--bad:#b3402f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f161d;--card:#18222c;--ink:#e6edf3;--mute:#8a9aaa;--line:#273543;--accent:#5b9bdc;--on:#0b1218;--good:#4cc79a;--bad:#ee7d6b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f161d;--card:#18222c;--ink:#e6edf3;--mute:#8a9aaa;--line:#273543;--accent:#5b9bdc;--on:#0b1218;--good:#4cc79a;--bad:#ee7d6b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:940px;margin:0 auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+h1{font-size:24px;margin:0;letter-spacing:-.01em}
+h2{font-size:16px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+.cards .card{margin:0}
+.k{color:var(--mute);font-size:13px}.v{font-size:24px;font-weight:700;letter-spacing:-.01em}
+.good{color:var(--good)}.bad{color:var(--bad)}.mute{color:var(--mute)}
+nav{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto}
+input,select,button,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+button{cursor:pointer}
+nav button{background:none;border-color:transparent;font-weight:500;color:var(--mute);white-space:nowrap}
+nav button.on,button.pri{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:700}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.row>*{flex:1 1 130px}
+label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}
+.cv{position:relative;height:270px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:500;font-size:13px}
+th:first-child,td:first-child,.l{text-align:left}
+td input{width:110px;text-align:right;padding:5px 8px}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--accent)}
+.x{border:0;background:none;color:var(--mute);padding:4px 8px}
+.pane{display:none}.pane.on{display:block}
+.plan{display:flex;justify-content:space-between;gap:8px;align-items:start}
+.plan h3{margin:0;font-size:16px}
+.sub{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.sub label{flex:1 1 140px}
+details{margin-top:18px}summary{cursor:pointer;color:var(--mute)}
+textarea{width:100%;height:110px;font:12px/1.4 ui-monospace,monospace;margin:8px 0}
+</style>
+</head>
+<body>
+<main>
+<header><h1>My Money</h1><span id="sync" class="k"></span>
+<select id="cur" aria-label="Currency"><option>₱</option><option>$</option><option>€</option><option>£</option><option>¥</option></select></header>
+<nav><button data-a="tab" data-t="inv" class="on">Investments</button><button data-a="tab" data-t="hist">Deposit history</button><button data-a="tab" data-t="proj">Projection</button><button data-a="tab" data-t="plans">Savings plans</button></nav>
+
+<section id="inv" class="pane on">
+<div class="cards" id="invCards"></div>
+<div class="card"><h2>Add an investment</h2>
+<div class="row">
+<label>Name<input id="iName" placeholder="e.g. Index fund"></label>
+<label>Type<select id="iType"><option>Stocks</option><option>Funds</option><option>Bonds</option><option>Crypto</option><option>Bank account</option><option>Time deposit</option><option>Property</option><option>Other</option></select></label>
+<label>Amount invested<input id="iInv" type="number" inputmode="decimal" min="0"></label>
+<label>Value now<input id="iVal" type="number" inputmode="decimal" min="0"></label>
+<label>Interest (%/yr)<input id="iRate" type="number" inputmode="decimal" step="0.01" min="0" placeholder="optional"></label>
+<button class="pri" data-a="addInv">Add</button></div></div>
+<div class="card scroll" id="invTable"></div>
+<div class="grid2">
+<div class="card"><h2>Allocation by type</h2><div class="cv"><canvas id="cAlloc"></canvas></div></div>
+<div class="card"><h2>Invested vs. value now</h2><div class="cv"><canvas id="cBar"></canvas></div></div>
+</div></section>
+
+<section id="hist" class="pane">
+<div class="cards" id="hCards"></div>
+<div class="card"><h2>Record a deposit or withdrawal</h2>
+<div class="row">
+<label>Investment<select id="tHold"></select></label>
+<label>What happened<select id="tKind"><option value="dep">Deposit (money in)</option><option value="wd">Withdrawal (money out)</option></select></label>
+<label>Amount<input id="tAmt" type="number" inputmode="decimal" min="0"></label>
+<label>Date<input id="tDate" type="date"></label>
+<label>Note<input id="tNote" placeholder="optional"></label>
+<button class="pri" data-a="addTx">Add</button></div>
+<p id="tMsg" class="k" style="margin:8px 0 0"></p></div>
+<div class="card"><h2>Deposits and withdrawals by month</h2><div class="cv"><canvas id="cTx"></canvas></div></div>
+<div class="card scroll"><div class="row" style="margin-bottom:8px"><label>Show<select id="tFilter"></select></label></div><div id="tTable"></div></div>
+</section>
+
+<section id="proj" class="pane">
+<div class="card"><h2>What if I keep saving?</h2>
+<div class="row" id="pForm">
+<label>Start from<select id="pMode"><option value="inv">My investments (each at its own rate)</option><option value="custom">A custom amount</option></select></label>
+<label id="pStartL">Starting amount<input id="pStart" type="number" inputmode="decimal" min="0"></label>
+<label>Add each month<input id="pMonthly" type="number" inputmode="decimal" min="0"></label>
+<label><span id="pRateT">Interest per year (%)</span><input id="pRate" type="number" inputmode="decimal" step="0.1" min="0"></label>
+<label>Years<input id="pYears" type="number" inputmode="numeric" min="1" max="60"></label>
+</div><p id="pNote" class="k" style="margin:8px 0 0"></p></div>
+<div class="cards" id="pCards"></div>
+<div class="card"><h2>Growth over time</h2><div class="cv" style="height:320px"><canvas id="cProj"></canvas></div>
+<p class="k" style="margin:8px 0 0">Interest compounds monthly. The other two lines show every rate 2 points higher and lower.</p></div>
+<div class="card scroll" id="pTable"></div>
+</section>
+
+<section id="plans" class="pane">
+<div class="card"><h2>New savings plan</h2>
+<div class="row">
+<label>Goal<input id="gName" placeholder="e.g. Emergency fund"></label>
+<label>Target amount<input id="gTarget" type="number" inputmode="decimal" min="0"></label>
+<label>Target date<input id="gDate" type="date"></label>
+<label>Saved so far<input id="gSaved" type="number" inputmode="decimal" min="0"></label>
+<label>Per month<input id="gMonthly" type="number" inputmode="decimal" min="0"></label>
+<label>Interest (%/yr)<input id="gRate" type="number" inputmode="decimal" step="0.1" min="0" value="3"></label>
+<button class="pri" data-a="addPlan">Add plan</button></div></div>
+<div id="planList"></div></section>
+
+<details id="bkp"><summary>Backup and restore</summary>
+<p class="k">Your data is saved on this device and, when you’re signed in to Claude, synced to your account so your phone and computer match. This backup is optional: copy the text somewhere safe, or paste a saved copy here to restore it.</p>
+<textarea id="bk" spellcheck="false"></textarea><button data-a="restore">Restore from text</button> <span id="bkMsg" class="k"></span></details>
+</main>
+
+<script>
+const KEY='mymoney.v1',C=['#1d5fa8','#17a07a','#e0a030','#8a5cc0','#d2574a','#3aa7bd','#8c9aa8'];
+const TYPES=['Stocks','Funds','Bonds','Crypto','Bank account','Time deposit','Property','Other'];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),today=()=>new Date().toLocaleDateString('en-CA');
+const projMode=()=>S.proj.mode||(S.inv.length?'inv':'custom');
+function fix(){if(!Array.isArray(S.tx))S.tx=[];S.inv.forEach(h=>{if(!h.id)h.id=uid()})}
+let S={cur:'₱',inv:[],tx:[],plans:[],proj:{start:0,monthly:5000,rate:6,years:20}},tab='inv',charts={};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+fix();
+let remote=null,synced=false,timer=null;
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const setSync=t=>{const e=document.getElementById('sync');if(e)e.textContent=t};
+function push(){timer=null;if(!remote)return;setSync('Saving…');remote.set({json:JSON.stringify(S),updatedAt:S.updatedAt}).then(()=>setSync('Synced ✓')).catch(()=>setSync('Sync failed, saved on this device'))}
+const save=()=>{S.updatedAt=Date.now();persist();clearTimeout(timer);timer=null;if(remote&&synced)timer=setTimeout(push,700)};
+async function startSync(){
+  try{
+    const db=window.claude&&await claude.use('db'),user=window.claude&&await claude.use('user');
+    if(!db||!user){setSync('Saved on this device only');return}
+    const me=await user.id();
+    remote=db.doc('data/users/'+me+'/state');
+    setSync('Connecting…');
+    const wait=setTimeout(()=>setSync('Can’t reach sync yet'),10000);
+    remote.onSnapshot(snap=>{
+      if(snap.metadata&&snap.metadata.fromCache)return;
+      clearTimeout(wait);synced=true;
+      const d=snap.exists?snap.data():null,mine=S.updatedAt||0,has=S.inv.length||S.plans.length||S.tx.length;
+      if(d&&d.updatedAt>mine){try{S=Object.assign(S,JSON.parse(d.json));S.updatedAt=d.updatedAt;fix();persist();show()}catch(e){}setSync('Synced ✓')}
+      else if(d?(d.updatedAt<mine&&!timer):has){S.updatedAt=mine||Date.now();persist();push()}
+      else setSync('Synced ✓');
+    },()=>setSync('Sync unavailable'));
+  }catch(e){setSync('Saved on this device only')}
+}
+const $=s=>document.querySelector(s);
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>(n<0?'−':'')+S.cur+Math.abs(Math.round(n)).toLocaleString();
+const short=v=>S.cur+new Intl.NumberFormat('en',{notation:'compact'}).format(v);
+const card=(k,v,cls='')=>`<div class="card"><div class="k">${k}</div><div class="v ${cls}">${v}</div></div>`;
+const sum=(a,k)=>a.reduce((t,x)=>t+num(x[k]),0);
+
+function chart(id,cfg){
+  const css=getComputedStyle(document.documentElement);
+  Chart.defaults.color=css.getPropertyValue('--mute').trim();
+  Chart.defaults.borderColor=css.getPropertyValue('--line').trim();
+  Chart.defaults.font.family='Figtree,system-ui,sans-serif';
+  if(charts[id])charts[id].destroy();
+  cfg.options=Object.assign({responsive:true,maintainAspectRatio:false},cfg.options);
+  charts[id]=new Chart(document.getElementById(id),cfg);
+}
+
+function renderInv(){
+  const inv=sum(S.inv,'inv'),val=sum(S.inv,'val'),g=val-inv,yr=S.inv.reduce((t,h)=>t+num(h.val)*num(h.rate)/100,0);
+  $('#invCards').innerHTML=card('Invested',fmt(inv))+card('Worth now',fmt(val))+
+    card('Gain or loss',fmt(g)+(inv>0?` <span style="font-size:14px">(${(g/inv*100).toFixed(1)}%)</span>`:''),g>=0?'good':'bad')+(yr>0?card('Est. interest per year',fmt(yr),'good'):'');
+  $('#invTable').innerHTML=S.inv.length?'<table><tr><th>Name</th><th>Type</th><th>Invested</th><th>Value now</th><th>Rate %/yr</th><th>Gain</th><th></th></tr>'+
+    S.inv.map((h,i)=>{const d=num(h.val)-num(h.inv);return `<tr><td><input data-a="invSet" data-k="name" data-i="${i}" value="${esc(h.name)}" style="width:140px;text-align:left" aria-label="Name"></td>
+    <td><select data-a="invSet" data-k="type" data-i="${i}" aria-label="Type">${(TYPES.includes(h.type)?TYPES:[...TYPES,h.type]).map(t=>`<option${t===h.type?' selected':''}>${esc(t)}</option>`).join('')}</select></td>
+    <td><input type="number" data-a="invSet" data-k="inv" data-i="${i}" value="${num(h.inv)}" aria-label="Amount invested"></td>
+    <td><input type="number" data-a="invVal" data-i="${i}" value="${num(h.val)}" aria-label="Value now"></td>
+    <td><input type="number" step="0.01" data-a="invRate" data-i="${i}" value="${h.rate===''||h.rate==null?'':num(h.rate)}" placeholder="–" aria-label="Interest rate" style="width:80px"></td>
+    <td class="${d>=0?'good':'bad'}">${fmt(d)}${num(h.inv)>0?` (${(d/num(h.inv)*100).toFixed(1)}%)`:''}</td>
+    <td><button class="x" data-a="txFor" data-i="${i}">Add / withdraw</button><button class="x" data-a="delInv" data-i="${i}" aria-label="Delete">✕</button></td></tr>`}).join('')+'</table>'
+    :'<p class="mute" style="margin:0">Nothing here yet. Add your first investment above.</p>';
+  const by={};S.inv.forEach(h=>by[h.type]=(by[h.type]||0)+num(h.val));
+  const keys=Object.keys(by).filter(k=>by[k]>0);
+  chart('cAlloc',{type:'doughnut',data:{labels:keys,datasets:[{data:keys.map(k=>by[k]),backgroundColor:C,borderWidth:0}]},
+    options:{cutout:'62%',plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>' '+c.label+': '+fmt(c.parsed)}}}}});
+  chart('cBar',{type:'bar',data:{labels:S.inv.map(h=>h.name),datasets:[
+    {label:'Invested',data:S.inv.map(h=>num(h.inv)),backgroundColor:C[6]},
+    {label:'Value now',data:S.inv.map(h=>num(h.val)),backgroundColor:C[0]}]},
+    options:{plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+fmt(c.parsed.y)}}},scales:{y:{ticks:{callback:short}}}}});
+}
+
+function projectMany(items,monthly,nr,years,shift){
+  const L=items.map(h=>({b:num(h.val),r:Math.max(0,h.rate+shift)/1200})),rn=Math.max(0,nr+shift)/1200;
+  let nb=0;const tot=()=>L.reduce((t,x)=>t+x.b,0)+nb,pts=[tot()];
+  for(let m=1;m<=years*12;m++){L.forEach(x=>x.b*=1+x.r);nb=nb*(1+rn)+monthly;if(m%12===0)pts.push(tot())}
+  return{pts,bal:tot(),put:sum(items,'val')+monthly*12*years,parts:L.map(x=>x.b),nb};
+}
+const ds=(label,data,color,thick)=>({label,data,borderColor:color,backgroundColor:color,pointRadius:0,borderWidth:thick?3:2,tension:.25});
+function drawProj(){
+  const p=S.proj,y=Math.max(1,Math.min(60,Math.round(p.years)||1)),mode=projMode();
+  const items=mode==='inv'?S.inv.map(h=>({name:h.name,val:num(h.val),rate:h.rate===''||h.rate==null?p.rate:num(h.rate)})):[{name:'Starting amount',val:num(p.start),rate:p.rate}],start=sum(items,'val');
+  $('#pStartL').style.display=mode==='inv'?'none':'';
+  $('#pRateT').textContent=mode==='inv'?'Rate for new savings (%)':'Interest per year (%)';
+  $('#pNote').textContent=mode==='inv'?(S.inv.length?'Each investment grows at its own rate. Ones with no rate, and your new monthly savings, use the rate above.':'Add investments first, or switch to a custom amount.'):'';
+  const run=s=>projectMany(items,p.monthly,p.rate,y,s),mid=run(0),lo=run(-2),hi=run(2);
+  $('#pCards').innerHTML=card('Balance after '+y+(y===1?' year':' years'),fmt(mid.bal))+card('Start + new savings',fmt(mid.put))+card('Interest to come',fmt(mid.bal-mid.put),'good');
+  $('#pTable').innerHTML=`<table><tr><th>Where the money is</th><th>Rate</th><th>Now</th><th>After ${y} yr</th></tr>`+items.map((h,i)=>`<tr><td>${esc(h.name)}</td><td>${h.rate}%</td><td>${fmt(h.val)}</td><td>${fmt(mid.parts[i])}</td></tr>`).join('')+(p.monthly>0?`<tr><td>New monthly savings</td><td>${p.rate}%</td><td>${fmt(0)}</td><td>${fmt(mid.nb)}</td></tr>`:'')+`<tr><td><b>Total</b></td><td></td><td><b>${fmt(start)}</b></td><td><b>${fmt(mid.bal)}</b></td></tr></table>`;
+  const labels=mid.pts.map((_,i)=>i),css=getComputedStyle(document.documentElement).getPropertyValue('--mute').trim();
+  chart('cProj',{type:'line',data:{labels,datasets:[
+    ds('All rates +2 points',hi.pts,C[1]),ds(mode==='inv'?'Your rates':'Your rate ('+p.rate+'%)',mid.pts,C[0],true),ds('All rates −2 points',lo.pts,C[2]),
+    {label:'Start + new savings',data:labels.map(i=>start+p.monthly*12*i),borderColor:css,borderDash:[5,4],pointRadius:0,borderWidth:1.5}]},
+    options:{interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{title:t=>'Year '+t[0].label,label:c=>' '+c.dataset.label+': '+fmt(c.parsed.y)}}},
+    scales:{y:{ticks:{callback:short}},x:{title:{display:true,text:'Years'}}}}});
+}
+function fillProj(){const p=S.proj;$('#pMode').value=projMode();$('#pStart').value=p.start;$('#pMonthly').value=p.monthly;$('#pRate').value=p.rate;$('#pYears').value=p.years;drawProj()}
+
+function renderHist(){
+  const hv=$('#tHold').value,fv=$('#tFilter').value,opts=S.inv.map(h=>`<option value="${h.id}">${esc(h.name)}</option>`).join('');
+  $('#tHold').innerHTML=opts;$('#tFilter').innerHTML='<option value="">All investments</option>'+opts;
+  if(S.inv.some(h=>h.id===hv))$('#tHold').value=hv;
+  if(S.inv.some(h=>h.id===fv))$('#tFilter').value=fv;
+  if(!$('#tDate').value)$('#tDate').value=today();
+  $('#tMsg').textContent='';
+  const f=$('#tFilter').value,list=S.tx.slice().reverse().filter(x=>!f||x.hid===f).sort((a,b)=>b.date.localeCompare(a.date));
+  const dep=list.reduce((t,x)=>t+(x.kind==='dep'?x.amt:0),0),wd=list.reduce((t,x)=>t+(x.kind==='wd'?x.amt:0),0);
+  $('#hCards').innerHTML=card('Deposited',fmt(dep),'good')+card('Withdrawn',fmt(wd),wd?'bad':'')+card('Net',fmt(dep-wd));
+  const nm=id=>{const h=S.inv.find(z=>z.id===id);return h?esc(h.name):'(deleted)'};
+  $('#tTable').innerHTML=list.length?'<table><tr><th>Date</th><th class="l">Investment</th><th class="l">Type</th><th>Amount</th><th class="l">Note</th><th></th></tr>'+list.map(x=>`<tr><td>${esc(x.date)}</td><td class="l">${nm(x.hid)}</td><td class="l">${x.kind==='dep'?'Deposit':'Withdrawal'}</td><td class="${x.kind==='dep'?'good':'bad'}">${x.kind==='dep'?'+':'−'}${fmt(x.amt)}</td><td class="l">${esc(x.note||'')}</td><td><button class="x" data-a="delTx" data-id="${x.id}" aria-label="Delete and undo">✕</button></td></tr>`).join('')+'</table><p class="k" style="margin:8px 0 0">Deleting an entry undoes it on that investment’s value and invested amount.</p>':'<p class="mute" style="margin:0">No deposits or withdrawals yet. Record your first one above.</p>';
+  const by={};list.forEach(x=>{const m=x.date.slice(0,7);by[m]=by[m]||{d:0,w:0};if(x.kind==='dep')by[m].d+=x.amt;else by[m].w+=x.amt});
+  const ms=Object.keys(by).sort().slice(-24);
+  chart('cTx',{type:'bar',data:{labels:ms,datasets:[{label:'Deposits',data:ms.map(m=>by[m].d),backgroundColor:C[1]},{label:'Withdrawals',data:ms.map(m=>-by[m].w),backgroundColor:C[4]}]},
+    options:{plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+fmt(Math.abs(c.parsed.y))}}},scales:{x:{stacked:true},y:{stacked:true,ticks:{callback:short}}}}});
+}
+function planInfo(p){
+  const now=new Date(),d=new Date(p.date),r=num(p.rate)/1200,saved=num(p.saved),t=num(p.target),mo=num(p.monthly);
+  const n=p.date?Math.max(0,(d.getFullYear()-now.getFullYear())*12+d.getMonth()-now.getMonth()):0;
+  const grow=Math.pow(1+r,n),need=t-saved*grow;
+  const pmt=need<=0?0:(n===0?need:(r>0?need*r/(grow-1):need/n));
+  let b=saved,m=0;while(b<t&&m<1200&&(mo>0||r>0)){b=b*(1+r)+mo;m++}
+  return{n,pmt,m,reach:b>=t,done:saved>=t,when:new Date(now.getFullYear(),now.getMonth()+m,1).toLocaleDateString('en',{month:'short',year:'numeric'})};
+}
+function renderPlans(){
+  $('#planList').innerHTML=S.plans.length?S.plans.map((p,i)=>{
+    const f=planInfo(p),pct=num(p.target)>0?Math.min(100,num(p.saved)/num(p.target)*100):0;
+    const track=f.done?'Goal reached.':f.reach?(f.m<=f.n||!p.date?`At ${fmt(num(p.monthly))} a month you’ll get there by ${f.when}.`:`At ${fmt(num(p.monthly))} a month you’ll reach it by ${f.when}, after your target date.`):'At the current monthly amount this goal won’t be reached.';
+    return `<div class="card"><div class="plan"><div><h3>${esc(p.name)}</h3>
+    <span class="k">${fmt(num(p.saved))} of ${fmt(num(p.target))}${p.date?' · by '+new Date(p.date).toLocaleDateString('en',{month:'short',year:'numeric'}):''}</span></div>
+    <button class="x" data-a="delPlan" data-i="${i}" aria-label="Delete plan">✕</button></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div><b>${pct.toFixed(0)}%</b> saved. ${p.date&&!f.done?`To hit the date, save about <b>${fmt(f.pmt)}</b> a month.`:''}</div>
+    <div class="${f.done||(f.reach&&(f.m<=f.n||!p.date))?'good':'bad'}">${track}</div>
+    <div class="sub"><label>Saved so far<input type="number" data-a="planSet" data-k="saved" data-i="${i}" value="${num(p.saved)}"></label>
+    <label>Per month<input type="number" data-a="planSet" data-k="monthly" data-i="${i}" value="${num(p.monthly)}"></label>
+    <label>Interest (%/yr)<input type="number" step="0.1" data-a="planSet" data-k="rate" data-i="${i}" value="${num(p.rate)}"></label></div></div>`}).join('')
+    :'<p class="mute">No plans yet. Name a goal, set a target and a date, and see what you need to save each month.</p>';
+}
+
+function show(){
+  document.querySelectorAll('.pane').forEach(e=>e.classList.toggle('on',e.id===tab));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  $('#cur').value=S.cur;
+  if(tab==='inv')renderInv();else if(tab==='hist')renderHist();else if(tab==='proj')fillProj();else renderPlans();
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,i=+t.dataset.i;
+  if(a==='tab'){tab=t.dataset.t;show()}
+  else if(a==='addInv'){const name=$('#iName').value.trim();if(!name){$('#iName').focus();return}
+    S.inv.push({id:uid(),name,type:$('#iType').value,inv:num($('#iInv').value),val:$('#iVal').value===''?num($('#iInv').value):num($('#iVal').value),rate:$('#iRate').value===''?'':num($('#iRate').value)});
+    ['iName','iInv','iVal','iRate'].forEach(id=>$('#'+id).value='');save();renderInv()}
+  else if(a==='delInv'){S.tx=S.tx.filter(x=>x.hid!==S.inv[i].id);S.inv.splice(i,1);save();renderInv()}
+  else if(a==='txFor'){tab='hist';show();$('#tHold').value=S.inv[i].id;$('#tAmt').focus()}
+  else if(a==='addTx'){const h=S.inv.find(x=>x.id===$('#tHold').value),amt=num($('#tAmt').value),kind=$('#tKind').value,msg=$('#tMsg');
+    if(!h){msg.textContent='Add an investment first, then record money going in or out.';return}
+    if(amt<=0){msg.textContent='Enter an amount greater than zero.';$('#tAmt').focus();return}
+    if(kind==='wd'&&amt>num(h.val)){msg.textContent=`You can’t withdraw more than ${h.name} is worth now (${fmt(num(h.val))}).`;return}
+    const s=kind==='dep'?1:-1;h.inv=num(h.inv)+s*amt;h.val=num(h.val)+s*amt;
+    S.tx.push({id:uid(),hid:h.id,date:$('#tDate').value||today(),kind,amt,note:$('#tNote').value.trim()});
+    ['tAmt','tNote'].forEach(id=>$('#'+id).value='');save();renderHist();
+    msg.textContent=`${s>0?'Deposit':'Withdrawal'} recorded. ${h.name} is now worth ${fmt(h.val)}.`}
+  else if(a==='delTx'){const x=S.tx.find(z=>z.id===t.dataset.id),h=x&&S.inv.find(z=>z.id===x.hid);
+    if(h){const s=x.kind==='dep'?-1:1;h.inv=num(h.inv)+s*x.amt;h.val=num(h.val)+s*x.amt}
+    S.tx=S.tx.filter(z=>z.id!==t.dataset.id);save();renderHist()}
+  else if(a==='addPlan'){const name=$('#gName').value.trim(),target=num($('#gTarget').value);if(!name||target<=0){(name?$('#gTarget'):$('#gName')).focus();return}
+    S.plans.push({name,target,date:$('#gDate').value,saved:num($('#gSaved').value),monthly:num($('#gMonthly').value),rate:num($('#gRate').value)});
+    ['gName','gTarget','gDate','gSaved','gMonthly'].forEach(id=>$('#'+id).value='');save();renderPlans()}
+  else if(a==='delPlan'){S.plans.splice(i,1);save();renderPlans()}
+  else if(a==='restore'){try{const d=JSON.parse($('#bk').value);if(!Array.isArray(d.inv)||!Array.isArray(d.plans))throw 0;S=Object.assign(S,d);fix();save();show();$('#bkMsg').textContent='Restored.'}catch(x){$('#bkMsg').textContent='That text isn’t a valid backup.'}}
+});
+document.addEventListener('change',e=>{
+  const t=e.target,a=t.dataset.a,i=+t.dataset.i;
+  if(t.id==='cur'){S.cur=t.value;save();show()}
+  else if(t.id==='tFilter')renderHist();
+  else if(a==='invVal'){S.inv[i].val=num(t.value);save();renderInv()}
+  else if(a==='invRate'){S.inv[i].rate=t.value===''?'':num(t.value);save();renderInv()}
+  else if(a==='invSet'){const k=t.dataset.k,v=t.value.trim();S.inv[i][k]=k==='inv'?num(v):(k==='name'&&!v?S.inv[i].name:v);save();renderInv()}
+  else if(a==='planSet'){S.plans[i][t.dataset.k]=num(t.value);save();renderPlans()}
+});
+$('#pForm').addEventListener('input',()=>{
+  S.proj={mode:$('#pMode').value,start:num($('#pStart').value),monthly:num($('#pMonthly').value),rate:num($('#pRate').value),years:num($('#pYears').value)||1};
+  save();drawProj();
+});
+$('#bkp').addEventListener('toggle',()=>{$('#bk').value=JSON.stringify(S);$('#bkMsg').textContent=''});
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',show);
+startSync();
+show();
+</script>
+</body>
+</html>
