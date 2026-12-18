@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Three ascending investment bars inside 66dp safe zone -->
+    <path
+        android:fillColor="#E6F2FF"
+        android:pathData="M31,61 C31,59.34 32.34,58 34,58 L41,58 C42.66,58 44,59.34 44,61 L44,75 C44,76.66 42.66,78 41,78 L34,78 C32.34,78 31,76.66 31,75 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M47.5,50 C47.5,48.34 48.84,47 50.5,47 L57.5,47 C59.16,47 60.5,48.34 60.5,50 L60.5,75 C60.5,76.66 59.16,78 57.5,78 L50.5,78 C48.84,78 47.5,76.66 47.5,75 Z" />
+    <path
+        android:fillColor="#6EE7B7"
+        android:pathData="M64,39 C64,37.34 65.34,36 67,36 L74,36 C75.66,36 77,37.34 77,39 L77,75 C77,76.66 75.66,78 74,78 L67,78 C65.34,78 64,76.66 64,75 Z" />
+    <!-- Upward compound growth chevron/trend line -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M32,51 L49,38 L57,42 L73,28"
+        android:strokeColor="#FBBF24"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.5" />
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M64.5,27 L75.5,26 L74.5,37 Z" />
+</vector>

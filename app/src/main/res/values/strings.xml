@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">My Money</string>
+    <string name="tab_investments">Investments</string>
+    <string name="tab_history">History</string>
+    <string name="tab_projection">Projection</string>
+    <string name="tab_plans">Plans</string>
+    <string name="backup_and_restore">Backup &amp; restore</string>
+    <string name="currency_label">Currency</string>
+</resources>

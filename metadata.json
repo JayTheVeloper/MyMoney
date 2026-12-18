@@ -1,0 +1,6 @@
+{
+  "name": "My Money",
+  "description": "Offline personal finance tracker for investments, deposit history, growth projections, and savings plans.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

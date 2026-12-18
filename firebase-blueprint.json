@@ -1,0 +1,254 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User currency and compound projection preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Selected currency symbol.",
+          "enum": ["₱", "$", "€", "£", "¥"]
+        },
+        "projMode": {
+          "type": "string",
+          "description": "Projection starting basis mode.",
+          "enum": ["inv", "custom"]
+        },
+        "projStart": {
+          "type": "number",
+          "description": "Custom starting amount for projection."
+        },
+        "projMonthly": {
+          "type": "number",
+          "description": "Monthly contribution added in projection."
+        },
+        "projRate": {
+          "type": "number",
+          "description": "Annual interest rate percentage for new savings or custom mode."
+        },
+        "projYears": {
+          "type": "integer",
+          "description": "Projection horizon in years (1 to 60)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "currency",
+        "projMode",
+        "projStart",
+        "projMonthly",
+        "projRate",
+        "projYears",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Investment": {
+      "title": "Investment",
+      "description": "An investment holding or savings account tracked by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the investment."
+        },
+        "type": {
+          "type": "string",
+          "description": "Asset category.",
+          "enum": [
+            "Stocks",
+            "Funds",
+            "Bonds",
+            "Crypto",
+            "Bank account",
+            "Time deposit",
+            "Property",
+            "Other"
+          ]
+        },
+        "invested": {
+          "type": "number",
+          "description": "Total principal invested."
+        },
+        "value": {
+          "type": "number",
+          "description": "Current market or balance value."
+        },
+        "rate": {
+          "type": "number",
+          "description": "Optional expected annual interest/return percentage."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "type",
+        "invested",
+        "value",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MoneyTransaction": {
+      "title": "MoneyTransaction",
+      "description": "A deposit or withdrawal entry linked to an investment.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "holdingId": {
+          "type": "string",
+          "description": "Document ID of the associated Investment."
+        },
+        "date": {
+          "type": "string",
+          "description": "Transaction date in YYYY-MM-DD format."
+        },
+        "kind": {
+          "type": "string",
+          "description": "Transaction direction: dep (deposit) or wd (withdrawal).",
+          "enum": ["dep", "wd"]
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive transaction amount."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional short note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "holdingId",
+        "date",
+        "kind",
+        "amount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavingsPlan": {
+      "title": "SavingsPlan",
+      "description": "A savings goal with target amount, optional target date, and monthly pace.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Goal name."
+        },
+        "target": {
+          "type": "number",
+          "description": "Target savings amount."
+        },
+        "targetDate": {
+          "type": "string",
+          "description": "Optional target date in YYYY-MM-DD format."
+        },
+        "saved": {
+          "type": "number",
+          "description": "Amount saved so far."
+        },
+        "monthly": {
+          "type": "number",
+          "description": "Planned monthly contribution."
+        },
+        "rate": {
+          "type": "number",
+          "description": "Expected annual interest rate (%)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "target",
+        "saved",
+        "monthly",
+        "rate",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/UserSettings"
+      },
+      "description": "Per-user currency and projection settings (typically document id 'preferences')."
+    },
+    "/users/{userId}/investments/{investmentId}": {
+      "schema": {
+        "$ref": "#/entities/Investment"
+      },
+      "description": "User-owned investment holdings."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": {
+        "$ref": "#/entities/MoneyTransaction"
+      },
+      "description": "User-owned deposit and withdrawal history."
+    },
+    "/users/{userId}/plans/{planId}": {
+      "schema": {
+        "$ref": "#/entities/SavingsPlan"
+      },
+      "description": "User-owned savings plans and goals."
+    }
+  }
+}
